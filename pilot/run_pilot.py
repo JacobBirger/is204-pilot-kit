@@ -52,7 +52,14 @@ def parse(text):
     rating = int(m_r.group(1)) if m_r else None
     if rating is not None and not 1 <= rating <= 10:
         rating = None
-    reaction = m_t.group(1).strip() if m_t else None
+    if m_t:
+        reaction = m_t.group(1).strip()
+    elif m_r:
+        # Fallback: the model sometimes omits the literal "REACTION:" label (3 of 60 pilot calls).
+        # Treat the text after the rating line as the reaction.
+        reaction = text[m_r.end():].strip() or None
+    else:
+        reaction = None
     return rating, reaction
 
 

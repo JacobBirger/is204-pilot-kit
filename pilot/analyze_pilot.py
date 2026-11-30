@@ -40,14 +40,37 @@ def leak_flags(text, trait):
 
 
 def safe_r(x, y):
+    """Spearman rank correlation (robust to the few distinct rating values, e.g. mostly 8s)."""
     if len(x) < 3 or np.std(x) == 0 or np.std(y) == 0:
         return np.nan, np.nan
-    r, p = stats.pearsonr(x, y)
+    r, p = stats.spearmanr(x, y)
     return r, p
+
+
+def lenient_parse(raw):
+    """Like run_pilot.parse, but if the model skips the 'REACTION:' label, treat the text
+    after the rating line as the reaction. (All 3 strict-parse failures in the pilot were this.)"""
+    m_r = re.search(r"RATING:\s*\**\s*(\d{1,2})", raw or "", re.I)
+    rating = int(m_r.group(1)) if m_r else None
+    if rating is not None and not 1 <= rating <= 10:
+        rating = None
+    m_t = re.search(r"REACTION:\s*\**\s*(.+)", raw or "", re.I | re.S)
+    if m_t:
+        reaction = m_t.group(1).strip()
+    elif m_r:
+        reaction = raw[m_r.end():].strip() or None
+    else:
+        reaction = None
+    return rating, reaction
 
 
 def main():
     df = pd.DataFrame([json.loads(l) for l in open(IN_FILE, encoding="utf-8")])
+    df["strict_ok"] = df.parsed_ok                      # what run_pilot.py's strict parser recorded
+    parsed = df.raw_response.map(lenient_parse)
+    df["rating"] = parsed.str[0]
+    df["reaction"] = parsed.str[1]
+    df["parsed_ok"] = df.rating.notna() & df.reaction.notna()   # lenient; all analysis below uses this
     main_df = df[df.replicate == 1].copy()
     out = []
     say = out.append
@@ -60,9 +83,12 @@ def main():
     say("1. FORMAT COMPLIANCE (did the model follow RATING/REACTION?)")
     for cond, g in main_df.groupby("condition"):
         rate = g.parsed_ok.mean()
-        say(f"   {cond:8s} parsed {g.parsed_ok.sum()}/{len(g)} = {rate:.0%}")
+        say(f"   {cond:8s} strict parser {g.strict_ok.sum()}/{len(g)} = {g.strict_ok.mean():.0%};"
+            f" lenient parser {g.parsed_ok.sum()}/{len(g)} = {rate:.0%}  (analysis below uses lenient)")
         if rate < MIN_PARSE_RATE:
-            verdicts.append(f"FIX: {cond} parse rate {rate:.0%} < {MIN_PARSE_RATE:.0%}. Read the failed raw_response values and tighten the format instructions or the parser.")
+            verdicts.append(f"FIX: {cond} parse rate {rate:.0%} < {MIN_PARSE_RATE:.0%} even with the lenient parser. Read the failed raw_response values and tighten the format instructions or the parser.")
+        elif g.strict_ok.mean() < MIN_PARSE_RATE:
+            verdicts.append(f"NOTE: {cond} strict parse rate {g.strict_ok.mean():.0%} < {MIN_PARSE_RATE:.0%}, but the lenient parser recovers all rows. Use lenient_parse in run_pilot.py for the full study.")
     ok = main_df[main_df.parsed_ok].copy()
 
     # 2. Does the rating move at all?  (the pilot's main question)
@@ -79,8 +105,8 @@ def main():
     say(f"   overall modal share = {overall_share:.0%}")
 
     # 3. Direction check per trait (n=5 per cell -> direction only, not significance)
-    say("\n3. TRAIT -> RATING CORRELATION (n=5 per cell: look at direction only)")
-    say(f"   {'trait':18s}{'numeric r':>10s}{'prose r':>10s}")
+    say("\n3. TRAIT -> RATING CORRELATION (Spearman rho; n=5 per cell: look at direction only)")
+    say(f"   {'trait':18s}{'numeric':>10s}{'prose':>10s}")
     for trait in TRAITS:
         rs = []
         for cond in ("numeric", "prose"):
@@ -155,9 +181,9 @@ def main():
         say("   no replicate pairs found")
 
     # 9. Timing -> plan the full run
-    secs = df.seconds.mean()
+    secs = df.seconds.median()      # median: the first call includes model load time
     full_calls = 300 + 20 * 2
-    say(f"\n9. TIMING: {secs:.1f} s per call -> full study ({full_calls} calls) ~ {full_calls * secs / 60:.0f} min")
+    say(f"\n9. TIMING: {secs:.1f} s per call (median; mean {df.seconds.mean():.1f}) -> full study ({full_calls} calls) ~ {full_calls * secs / 60:.0f} min")
 
     # Verdict
     say("\nVERDICT")

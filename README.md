@@ -81,6 +81,19 @@ Five points per cell means a single rho of 0.7-0.9 is easy to get by chance. Use
 
 For formats to count as different, numeric-vs-prose similarity must be clearly *below* the same-prompt floor. It is below the pooled resample floor (0.75), but **not below** the numeric-neutral floor (0.57), so a format effect cannot be separated from numeric noise.
 
+### A note on `pilot_report.txt` vs. this README
+
+The first version of `analyze_pilot.py` used the **strict** parser and **Pearson** correlations, so its numbers differed slightly from the notebook's. That was fixed (the script now re-parses `raw_response` with the lenient fallback, reports Spearman rho, and uses the median call time), and the committed `pilot_report.txt` is regenerated, so all sources now agree.
+
+The difference mattered in one place. The strict parser dropped two numeric rows (P009, conscientiousness 0.75; P018, agreeableness 0.50), leaving 4-point correlations. The old report's numeric agreeableness r = **0.95** came from that incomplete data; with all 5 points it is Pearson 0.57 / Spearman 0.63. Cite the 0.63, not the 0.95.
+
+| Quantity | Old report (strict, Pearson) | Now (lenient, Spearman) |
+|---|---|---|
+| Numeric mean / sd / modal share | 7.43 / 0.79 / 61% | 7.40 / 0.82 / 60% |
+| Numeric agreeableness correlation | 0.95 (n = 4) | 0.63 (n = 5) |
+| Numeric conscientiousness correlation | -0.56 (n = 4) | -0.22 (n = 5) |
+| Resample noise floor | 0.753 (n = 9) | 0.748 (n = 10) |
+
 ## 4. What this pilot cannot tell you
 
 - Whether numeric and prose differ significantly: n = 5 per trait per condition, one stimulus, one model.
@@ -126,7 +139,7 @@ Results from a re-run will differ slightly, since sampling at temperature 0.7 is
 
 ## 7. Next steps before the full run
 
-1. Add the lenient parser to `run_pilot.py` / `analyze_pilot.py`.
+1. ~~Add the lenient parser to `run_pilot.py` / `analyze_pilot.py`.~~ Done. The analysis script re-parses the saved responses and the runner records the fallback from now on.
 2. Reconsider the stimulus to reduce the ceiling at 8.
 3. Decide whether to loosen the "2-4 sentences" constraint so length can serve as a positive control.
 4. Check that prose and numeric manipulations are matched in strength, then freeze `prose_strings.json`.

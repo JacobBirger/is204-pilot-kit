@@ -2,47 +2,47 @@ PILOT REPORT  (results.jsonl; model=llama3.1:8b)
 Calls: 60 total, 50 main instances, 10 resample calls
 
 1. FORMAT COMPLIANCE (did the model follow RATING/REACTION?)
-   numeric  parsed 23/25 = 92%
-   prose    parsed 25/25 = 100%
+   numeric  strict parser 23/25 = 92%; lenient parser 25/25 = 100%  (analysis below uses lenient)
+   prose    strict parser 25/25 = 100%; lenient parser 25/25 = 100%  (analysis below uses lenient)
 
 2. RATING VARIABILITY (main pilot question)
-   numeric  mean=7.43 sd=0.79 range=6-8 mode=8 (61%)  distribution={6: 4, 7: 5, 8: 14}
+   numeric  mean=7.40 sd=0.82 range=6-8 mode=8 (60%)  distribution={6: 5, 7: 5, 8: 15}
    prose    mean=7.56 sd=1.12 range=4-9 mode=8 (68%)  distribution={4: 1, 6: 4, 7: 1, 8: 17, 9: 2}
-   overall modal share = 65%
+   overall modal share = 64%
 
-3. TRAIT -> RATING CORRELATION (n=5 per cell: look at direction only)
-   trait              numeric r   prose r
-   openness                0.29      0.72
-   conscientiousness      -0.56     -0.71
-   extraversion            0.58      0.87
-   agreeableness           0.95      0.71
+3. TRAIT -> RATING CORRELATION (Spearman rho; n=5 per cell: look at direction only)
+   trait                numeric     prose
+   openness                0.29      0.67
+   conscientiousness      -0.22     -0.78
+   extraversion            0.58      0.89
+   agreeableness           0.63      0.78
    neuroticism             0.71       nan
    (nan = all ratings identical in that cell -> no variance to correlate)
 
 4. POSITIVE CONTROL: extraversion -> word count
-   numeric  r=0.47  word counts by value: {0.5: 77, 0.25: 58, 1.0: 60, 0.0: 47, 0.75: 64}
-   prose    r=0.20  word counts by value: {0.25: 68, 0.75: 51, 1.0: 55, 0.0: 40, 0.5: 58}
-   all reactions: mean 59.1 words, range 33-79
+   numeric  r=0.60  word counts by value: {0.5: 77, 0.25: 58, 1.0: 60, 0.0: 47, 0.75: 64}
+   prose    r=0.10  word counts by value: {0.25: 68, 0.75: 51, 1.0: 55, 0.0: 40, 0.5: 58}
+   all reactions: mean 58.8 words, range 33-79
 
 5. TRAIT LEAKAGE (keyword flags -> verify by hand!)
-   numeric  flagged 6/23 (26%); self-referential framing 3
+   numeric  flagged 6/25 (24%); self-referential framing 3
    prose    flagged 6/25 (24%); self-referential framing 1
 
 6. SENTIMENT (VADER compound) vs agreeableness
-   numeric  r=-0.41   overall mean compound=0.56
-   prose    r=0.67   overall mean compound=0.33
+   numeric  r=-0.20   overall mean compound=0.47
+   prose    r=0.90   overall mean compound=0.33
 
 7. TEXTUAL DIFFERENTIATION (cosine similarity, all-MiniLM-L6-v2)
-   numeric  mean pairwise similarity within condition = 0.648 (lower = more differentiated)
+   numeric  mean pairwise similarity within condition = 0.644 (lower = more differentiated)
    prose    mean pairwise similarity within condition = 0.615 (lower = more differentiated)
-   same persona, numeric vs prose: mean similarity = 0.645
-   NOISE FLOOR: same prompt sampled twice: mean similarity = 0.753 (n=9)
+   same persona, numeric vs prose: mean similarity = 0.634
+   NOISE FLOOR: same prompt sampled twice: mean similarity = 0.748 (n=10)
    -> numeric-vs-prose similarity must be clearly BELOW the noise floor to count as a format effect
 
 8. RESAMPLING CHECK (ratings)
-   9 prompts sampled twice: mean |rating difference| = 0.44, identical in 56%
+   10 prompts sampled twice: mean |rating difference| = 0.50, identical in 50%
 
-9. TIMING: 9.5 s per call -> full study (340 calls) ~ 54 min
+9. TIMING: 9.1 s per call (median; mean 9.5) -> full study (340 calls) ~ 52 min
 
 VERDICT
-   FIX: numeric parse rate 92% < 95%. Read the failed raw_response values and tighten the format instructions or the parser.
+   NOTE: numeric strict parse rate 92% < 95%, but the lenient parser recovers all rows. Use lenient_parse in run_pilot.py for the full study.
