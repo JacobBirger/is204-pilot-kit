@@ -58,15 +58,17 @@ Both prompts are identical except for the personality block.
 
 ### Per-trait detail (Spearman rho, trait value vs. rating, n = 5 per cell)
 
-| Trait | numeric rho (p) | prose rho (p) |
+| Trait | numeric rho (exact p) | prose rho (exact p) |
 |---|---|---|
-| Agreeableness | 0.63 (0.25) | 0.78 (0.12) |
-| Conscientiousness | -0.22 (0.72) | -0.78 (0.12) |
-| Extraversion | 0.58 (0.31) | 0.89 (0.04) |
-| Neuroticism | 0.71 (0.18) | n/a (all ratings = 8) |
-| Openness | 0.29 (0.64) | 0.67 (0.22) |
+| Agreeableness | 0.63 (0.27) | 0.78 (0.20) |
+| Conscientiousness | -0.22 (0.80) | -0.78 (0.20) |
+| Extraversion | 0.58 (0.40) | 0.89 (0.10) |
+| Neuroticism | 0.71 (0.40) | n/a (all ratings = 8) |
+| Openness | 0.29 (0.80) | 0.67 (0.30) |
 
-Five points per cell means a single rho of 0.7-0.9 is easy to get by chance. Use the pooled test above, not individual rows. Only one cell (prose extraversion) is under 0.05 by itself, and that is not corrected for the ten comparisons.
+The p-values are **exact permutation p-values** (all 120 orderings of the ratings). At n = 5 the central 95% range of rho for shuffled data is -0.9 to +0.9, so a single rho of 0.7-0.9 is easy to get by chance, and **no individual cell is significant** (the smallest exact p is 0.10, for prose extraversion). Use the pooled test above, not individual rows.
+
+*Correction:* an earlier version of this README said "only prose extraversion is under 0.05". That used scipy's `spearmanr` p-value (0.041), which is an asymptotic approximation and too optimistic at n = 5; the exact p is 0.10. The pooled permutation p-values in the findings table (prose 0.003, numeric 0.26) were never affected, since they permute the ratings directly.
 
 ### Text similarity (MiniLM embeddings, cosine)
 
